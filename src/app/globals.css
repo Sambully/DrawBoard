@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #0a0a0a;
+  color: #ededed;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+
+/* Excalidraw fills its parent, so every wrapper up the tree needs height. */
+.excalidraw-container {
+  height: 100%;
+  width: 100%;
+}
