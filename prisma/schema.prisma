@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  projects     Project[]
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Project {
+  id        String        @id @default(cuid())
+  // Nullable so boards made before accounts existed survive; the first signup
+  // claims them.
+  userId    String?
+  name      String        @default("Untitled")
+  elements  Json          @default("[]")
+  appState  Json          @default("{}")
+  createdAt DateTime      @default(now())
+  // Bumped only when the drawing itself changes, so merely opening a board
+  // does not shuffle it to the top of the sidebar. `updatedAt` moves on any
+  // write (renames, theme), which is why ordering uses this instead.
+  editedAt  DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  user      User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files     ProjectFile[]
+  shares    Share[]
+
+  @@index([userId, editedAt])
+}
+
+// Pasted/dropped images live here, NOT inside Project.elements,
+// so a save never rewrites megabytes of base64.
+model ProjectFile {
+  id        String   @id @default(cuid())
+  projectId String
+  fileId    String
+  mimeType  String
+  dataURL   String
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, fileId])
+}
+
+// Frozen snapshot: copies elements/appState at share time so later
+// edits to the project never change what a shared link shows.
+model Share {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  projectId String
+  name      String
+  elements  Json
+  appState  Json
+  createdAt DateTime @default(now())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
